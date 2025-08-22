@@ -6,7 +6,10 @@
       "mcp__supabase__list_projects",
       "mcp__supabase__apply_migration",
       "Bash(npm run build:*)",
-      "Bash(find:*)"
+      "Bash(find:*)",
+      "Bash(npm install:*)",
+      "WebSearch",
+      "WebFetch(domain:docs.vapi.ai)"
     ],
     "deny": [],
     "ask": []

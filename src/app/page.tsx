@@ -1,5 +1,6 @@
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { BackgroundPaths,FloatingPaths } from "@/components/HeroBackground"
 import { getCurrentUser } from "@/services/clerk/lib/getCurrentUser"
 import { SignInButton } from "@clerk/nextjs"
 import {
@@ -19,18 +20,28 @@ import { PricingTable } from "@/services/clerk/components/PricingTable"
 
 export default function LandingPage() {
   return (
-    <div className="bg-gradient-to-b from-background to-muted/20">
+    <div className="bg-gradient-to-b from-background to-muted/20 relative">
+      {/* Animated background */}
+      <div className="fixed inset-0 -z-10">
+        <FloatingPaths position={1} />
+        <FloatingPaths position={-1} />
+      </div>
+
       <Navbar />
-      <Hero />
-      <Features />
-      <DetailedFeatures />
-      <Stats />
-      <Testimonials />
-      <Pricing />
+      <div className="relative z-10">
+        {/* Removed HeroBackground here */}
+        <Hero />
+        <Features />
+        <DetailedFeatures />
+        <Stats />
+        <Testimonials />
+        <Pricing />
+      </div>
       <Footer />
     </div>
   )
 }
+
 
 function Navbar() {
   return (
@@ -76,7 +87,7 @@ async function NavButton() {
 
 function Hero() {
   return (
-    <section className="relative overflow-hidden py-20 sm:py-32">
+    <section className="py-20 sm:py-32">
       <div className="container">
         <div className="text-center">
           <h2 className="text-4xl sm:text-6xl font-bold text-foreground mb-6 leading-tight">
@@ -390,12 +401,13 @@ function DetailedFeatures() {
                 <span className="text-primary">✓</span> 3/5 test cases passed
               </div>
             </div>
-          </div>
         </div>
+      </div>
       </div>
     </section>
   )
 }
+
 
 function Stats() {
   const stats = [
