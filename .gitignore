@@ -42,3 +42,12 @@ next-env.d.ts
 supabase-migrations.sql
 CLAUDE.md
 .gitignore
+web-bundles/agents/analyst.txt
+
+/.bmad-core
+.claude/settings.local.json
+/.claude
+/.cursor
+/docs
+/web-bundles
+.claude/settings.local.json
