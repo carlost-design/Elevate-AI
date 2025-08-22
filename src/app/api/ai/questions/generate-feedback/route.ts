@@ -1,12 +1,12 @@
-import { db } from "@/drizzle/db"
-import { QuestionTable } from "@/drizzle/schema"
+import { supabaseServer } from "@/services/supabase/server"
 import { getJobInfoIdTag } from "@/features/jobInfos/dbCache"
 import { getQuestionIdTag } from "@/features/questions/dbCache"
 import { generateAiQuestionFeedback } from "@/services/ai/questions"
 import { getCurrentUser } from "@/services/clerk/lib/getCurrentUser"
-import { eq } from "drizzle-orm"
 import { cacheTag } from "next/dist/server/use-cache/cache-tag"
 import z from "zod"
+import type { Question } from "@/services/supabase/lib/questions"
+import type { JobInfo } from "@/services/supabase/lib/jobInfos"
 
 const schema = z.object({
   prompt: z.string().min(1),
@@ -43,18 +43,34 @@ export async function POST(req: Request) {
   return res.toDataStreamResponse({ sendUsage: false })
 }
 
-async function getQuestion(id: string, userId: string) {
+async function getQuestion(id: string, userId: string): Promise<(Question & { jobInfo: Pick<JobInfo, 'id' | 'userId'> }) | null> {
   "use cache"
   cacheTag(getQuestionIdTag(id))
 
-  const question = await db.query.QuestionTable.findFirst({
-    where: eq(QuestionTable.id, id),
-    with: { jobInfo: { columns: { id: true, userId: true } } },
-  })
+  if (!supabaseServer) throw new Error('Supabase not configured')
+  
+  const { data: question, error } = await supabaseServer
+    .from('questions')
+    .select(`
+      *,
+      job_info!inner(
+        id,
+        userId
+      )
+    `)
+    .eq('id', id)
+    .single()
 
-  if (question == null) return null
-  cacheTag(getJobInfoIdTag(question.jobInfo.id))
+  if (error && error.code !== 'PGRST116') throw error
+  if (!question) return null
 
-  if (question.jobInfo.userId !== userId) return null
-  return question
+  const jobInfo = Array.isArray(question.job_info) ? question.job_info[0] : question.job_info
+  cacheTag(getJobInfoIdTag(jobInfo.id))
+
+  if (jobInfo.userId !== userId) return null
+  
+  return {
+    ...question,
+    jobInfo
+  }
 }

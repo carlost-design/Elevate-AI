@@ -7,13 +7,11 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
-import { db } from "@/drizzle/db"
-import { JobInfoTable } from "@/drizzle/schema"
+import { supabaseServer } from "@/services/supabase/server"
 import { JobInfoForm } from "@/features/jobInfos/components/JobInfoForm"
 import { getJobInfoUserTag } from "@/features/jobInfos/dbCache"
 import { formatExperienceLevel } from "@/features/jobInfos/lib/formatters"
 import { getCurrentUser } from "@/services/clerk/lib/getCurrentUser"
-import { desc, eq } from "drizzle-orm"
 import { ArrowRightIcon, Loader2Icon, PlusIcon } from "lucide-react"
 import { cacheTag } from "next/dist/server/use-cache/cache-tag"
 import Link from "next/link"
@@ -34,12 +32,22 @@ export default function AppPage() {
 }
 
 async function JobInfos() {
+  console.log("🏠 Rendering JobInfos component")
+  
   const { userId, redirectToSignIn } = await getCurrentUser()
-  if (userId == null) return redirectToSignIn()
+  console.log("👤 Current user ID:", userId)
+  
+  if (userId == null) {
+    console.log("❌ No user ID, redirecting to sign in")
+    return redirectToSignIn()
+  }
 
+  console.log("📋 Fetching job infos for user:", userId)
   const jobInfos = await getJobInfos(userId)
+  console.log("📋 Job infos fetched:", jobInfos.length, "items")
 
   if (jobInfos.length === 0) {
+    console.log("📝 No job infos found, showing welcome screen")
     return <NoJobInfos />
   }
 
@@ -102,17 +110,17 @@ async function JobInfos() {
 }
 
 function NoJobInfos() {
+  console.log("🎉 Rendering NoJobInfos welcome screen")
   return (
-    <div className="container my-4 max-w-5xl">
+    <div className="container my-4 max-w-5xl bg-background text-foreground min-h-screen">
       <h1 className="text-3xl md:text-4xl lg:text-5xl mb-4">
-        Welcome to Landr
+        Welcome to ElevateAI
       </h1>
       <p className="text-muted-foreground mb-8">
-        To get started, enter information about the type of job you are wanting
-        to apply for. This can be specific information copied directly from a
-        job listing or general information such as the tech stack you want to
-        work in. The more specific you are in the description the closer the
-        test interviews will be to the real thing.
+        ElevateAI helps you master job interviews with AI-powered practice sessions. 
+        Start by creating a job description below - this can be copied directly from 
+        a job listing or general information about your target role. The more specific 
+        you are, the more realistic and valuable your practice interviews will be.
       </p>
       <Card>
         <CardContent>
@@ -127,8 +135,21 @@ async function getJobInfos(userId: string) {
   "use cache"
   cacheTag(getJobInfoUserTag(userId))
 
-  return db.query.JobInfoTable.findMany({
-    where: eq(JobInfoTable.userId, userId),
-    orderBy: desc(JobInfoTable.updatedAt),
-  })
+  if (!supabaseServer) {
+    console.log("❌ Supabase not configured in getJobInfos")
+    return []
+  }
+
+  const { data, error } = await supabaseServer
+    .from('job_info')
+    .select('*')
+    .eq('userId', userId)
+    .order('updatedAt', { ascending: false })
+
+  if (error) {
+    console.error("❌ Error fetching job infos:", error)
+    throw error
+  }
+
+  return data || []
 }

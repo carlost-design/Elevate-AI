@@ -1,12 +1,11 @@
-import { db } from "@/drizzle/db"
-import { JobInfoTable } from "@/drizzle/schema"
+import { supabaseServer } from "@/services/supabase/server"
 import { getJobInfoIdTag } from "@/features/jobInfos/dbCache"
 import { canRunResumeAnalysis } from "@/features/resumeAnalyses/permissions"
 import { PLAN_LIMIT_MESSAGE } from "@/lib/errorToast"
 import { analyzeResumeForJob } from "@/services/ai/resumes/ai"
 import { getCurrentUser } from "@/services/clerk/lib/getCurrentUser"
-import { and, eq } from "drizzle-orm"
 import { cacheTag } from "next/dist/server/use-cache/cache-tag"
+import type { JobInfo } from "@/services/supabase/lib/jobInfos"
 
 export async function POST(req: Request) {
   const { userId } = await getCurrentUser()
@@ -59,11 +58,18 @@ export async function POST(req: Request) {
   return res.toTextStreamResponse()
 }
 
-async function getJobInfo(id: string, userId: string) {
+async function getJobInfo(id: string, userId: string): Promise<JobInfo | null> {
   "use cache"
   cacheTag(getJobInfoIdTag(id))
 
-  return db.query.JobInfoTable.findFirst({
-    where: and(eq(JobInfoTable.id, id), eq(JobInfoTable.userId, userId)),
-  })
+  if (!supabaseServer) throw new Error('Supabase not configured')
+  const { data, error } = await supabaseServer
+    .from('job_info')
+    .select('*')
+    .eq('id', id)
+    .eq('userId', userId)
+    .single()
+  
+  if (error && error.code !== 'PGRST116') throw error
+  return data
 }

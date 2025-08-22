@@ -1,33 +1,73 @@
-import { db } from "@/drizzle/db"
-import { JobInfoTable } from "@/drizzle/schema"
+import { supabaseServer } from "@/services/supabase/server"
 import { revalidateJobInfoCache } from "./dbCache"
-import { eq } from "drizzle-orm"
 
-export async function insertJobInfo(jobInfo: typeof JobInfoTable.$inferInsert) {
-  const [newJobInfo] = await db.insert(JobInfoTable).values(jobInfo).returning({
-    id: JobInfoTable.id,
-    userId: JobInfoTable.userId,
-  })
+export type JobInfo = {
+  id: string
+  title: string | null
+  name: string
+  experienceLevel: 'junior' | 'mid-level' | 'senior'
+  description: string
+  userId: string
+  createdAt: string
+  updatedAt: string
+}
 
-  revalidateJobInfoCache(newJobInfo)
+export async function insertJobInfo(jobInfo: Omit<JobInfo, 'id' | 'createdAt' | 'updatedAt'>) {
+  if (!supabaseServer) throw new Error('Supabase not configured')
 
-  return newJobInfo
+  const now = new Date().toISOString()
+  
+  const { data, error } = await supabaseServer
+    .from('job_info')
+    .insert({
+      ...jobInfo,
+      createdAt: now,
+      updatedAt: now
+    })
+    .select('id, userId')
+    .single()
+
+  if (error) throw error
+
+  revalidateJobInfoCache(data)
+
+  return data
+}
+
+export async function getJobInfo(id: string, userId: string) {
+  if (!supabaseServer) throw new Error('Supabase not configured')
+
+  const { data, error } = await supabaseServer
+    .from('job_info')
+    .select('*')
+    .eq('id', id)
+    .eq('userId', userId)
+    .single()
+
+  if (error && error.code !== 'PGRST116') throw error
+
+  return data as JobInfo | null
 }
 
 export async function updateJobInfo(
   id: string,
-  jobInfo: Partial<typeof JobInfoTable.$inferInsert>
+  jobInfo: Partial<Omit<JobInfo, 'id' | 'createdAt'>>
 ) {
-  const [updatedJobInfo] = await db
-    .update(JobInfoTable)
-    .set(jobInfo)
-    .where(eq(JobInfoTable.id, id))
-    .returning({
-      id: JobInfoTable.id,
-      userId: JobInfoTable.userId,
+  if (!supabaseServer) throw new Error('Supabase not configured')
+
+  const { data, error } = await supabaseServer
+    .from('job_info')
+    .update({
+      ...jobInfo,
+      updatedAt: new Date().toISOString()
     })
+    .eq('id', id)
+    .select('id, userId')
+    .single()
 
-  revalidateJobInfoCache(updatedJobInfo)
+  if (error) throw error
 
-  return updatedJobInfo
+  revalidateJobInfoCache(data)
+
+  return data
 }

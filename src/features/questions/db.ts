@@ -1,22 +1,38 @@
-import { db } from "@/drizzle/db"
-import { QuestionTable } from "@/drizzle/schema"
+import { supabaseServer } from "@/services/supabase/server"
 import { revalidateQuestionCache } from "./dbCache"
 
+export type Question = {
+  id: string
+  jobInfoId: string
+  text: string
+  difficulty: 'easy' | 'medium' | 'hard'
+  createdAt: string
+  updatedAt: string
+}
+
 export async function insertQuestion(
-  question: typeof QuestionTable.$inferInsert
+  question: Omit<Question, 'id' | 'createdAt' | 'updatedAt'>
 ) {
-  const [newQuestion] = await db
-    .insert(QuestionTable)
-    .values(question)
-    .returning({
-      id: QuestionTable.id,
-      jobInfoId: QuestionTable.jobInfoId,
+  if (!supabaseServer) throw new Error('Supabase not configured')
+
+  const now = new Date().toISOString()
+  
+  const { data, error } = await supabaseServer
+    .from('questions')
+    .insert({
+      ...question,
+      createdAt: now,
+      updatedAt: now
     })
+    .select('id, jobInfoId')
+    .single()
+
+  if (error) throw error
 
   revalidateQuestionCache({
-    id: newQuestion.id,
-    jobInfoId: newQuestion.jobInfoId,
+    id: data.id,
+    jobInfoId: data.jobInfoId,
   })
 
-  return newQuestion
+  return data
 }

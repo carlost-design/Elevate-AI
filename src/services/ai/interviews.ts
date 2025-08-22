@@ -1,4 +1,4 @@
-import { JobInfoTable } from "@/drizzle/schema"
+import type { JobInfo } from "@/services/supabase/lib/jobInfos"
 import { fetchChatMessages } from "../hume/lib/api"
 import { generateText } from "ai"
 import { google } from "./models/google"
@@ -9,10 +9,7 @@ export async function generateAiInterviewFeedback({
   userName,
 }: {
   humeChatId: string
-  jobInfo: Pick<
-    typeof JobInfoTable.$inferSelect,
-    "title" | "description" | "experienceLevel"
-  >
+  jobInfo: Pick<JobInfo, "title" | "description" | "experienceLevel">
   userName: string
 }) {
   const messages = await fetchChatMessages(humeChatId)

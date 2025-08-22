@@ -11,11 +11,10 @@ import {
 } from "@/components/ui/resizable"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { Textarea } from "@/components/ui/textarea"
-import {
-  JobInfoTable,
-  questionDifficulties,
-  QuestionDifficulty,
-} from "@/drizzle/schema"
+import type { JobInfo } from "@/services/supabase/lib/jobInfos"
+import type { QuestionDifficulty } from "@/services/supabase/lib/questions"
+
+const questionDifficulties: QuestionDifficulty[] = ['easy', 'medium', 'hard'] as const
 import { formatQuestionDifficulty } from "@/features/questions/formatters"
 import { useMemo, useState } from "react"
 import { useCompletion } from "@ai-sdk/react"
@@ -27,7 +26,7 @@ type Status = "awaiting-answer" | "awaiting-difficulty" | "init"
 export function NewQuestionClientPage({
   jobInfo,
 }: {
-  jobInfo: Pick<typeof JobInfoTable.$inferSelect, "id" | "name" | "title">
+  jobInfo: Pick<JobInfo, "id" | "name" | "title">
 }) {
   const [status, setStatus] = useState<Status>("init")
   const [answer, setAnswer] = useState<string | null>(null)

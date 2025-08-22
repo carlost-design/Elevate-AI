@@ -1,8 +1,6 @@
-import { db } from "@/drizzle/db"
-import { JobInfoTable, QuestionTable } from "@/drizzle/schema"
+import { supabaseServer } from "@/services/supabase/server"
 import { getCurrentUser } from "@/services/clerk/lib/getCurrentUser"
 import { hasPermission } from "@/services/clerk/lib/hasPermission"
-import { count, eq } from "drizzle-orm"
 
 export async function canCreateQuestion() {
   return await Promise.any([
@@ -24,11 +22,13 @@ async function getUserQuestionCount() {
 }
 
 async function getQuestionCount(userId: string) {
-  const [{ count: c }] = await db
-    .select({ count: count() })
-    .from(QuestionTable)
-    .innerJoin(JobInfoTable, eq(QuestionTable.jobInfoId, JobInfoTable.id))
-    .where(eq(JobInfoTable.userId, userId))
+  if (!supabaseServer) throw new Error('Supabase not configured')
 
-  return c
+  const { count, error } = await supabaseServer
+    .from('questions')
+    .select('id', { count: 'exact', head: true })
+    .eq('job_info!inner.userId', userId)
+
+  if (error) throw error
+  return count || 0
 }

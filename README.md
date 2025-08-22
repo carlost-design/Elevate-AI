@@ -1,36 +1,79 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# ElevateAI - AI-Powered Job Interview Preparation
+
+ElevateAI helps you master job interviews with AI-powered practice sessions, personalized feedback, and expert guidance. Elevate your career with ElevateAI.
+
+## Features
+
+- **AI-Powered Interview Practice**: Practice interviews with voice-based AI conversations using Hume AI
+- **Job Description Management**: Create and manage multiple job descriptions for targeted practice
+- **Experience Level Customization**: Tailor interviews to your experience level (Entry, Mid, Senior, Executive)
+- **Real-time Voice Feedback**: Get immediate feedback during practice sessions
+- **Interview History**: Track your progress and review past interviews
+- **Resume Analysis**: AI-powered resume feedback and suggestions
+
+## Technology Stack
+
+- **Framework**: Next.js 15 with App Router and Turbopack
+- **Database**: Supabase (PostgreSQL)
+- **Authentication**: Clerk
+- **AI Services**: Google Gemini AI, Hume AI for voice interactions
+- **Styling**: Tailwind CSS with Radix UI components
+- **Security**: Arcjet for rate limiting and security
 
 ## Getting Started
 
-First, run the development server:
-
+1. Clone the repository
+2. Install dependencies:
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+3. Set up your environment variables:
+```bash
+# Database
+SUPABASE_URL=your_supabase_url
+SUPABASE_ANON_KEY=your_supabase_anon_key
+SUPABASE_SERVICE_ROLE_KEY=your_supabase_service_role_key
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+# Authentication
+CLERK_SECRET_KEY=your_clerk_secret_key
+NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=your_clerk_publishable_key
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+# AI Services
+GEMINI_API_KEY=your_gemini_api_key
+NEXT_PUBLIC_HUME_API_KEY=your_hume_api_key
+HUME_SECRET_KEY=your_hume_secret_key
+NEXT_PUBLIC_HUME_CONFIG_ID=your_hume_config_id
 
-## Learn More
+# Security
+ARCJET_KEY=your_arcjet_key
+```
 
-To learn more about Next.js, take a look at the following resources:
+4. Run the development server:
+```bash
+npm run dev
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+5. Open [http://localhost:3000](http://localhost:3000) with your browser to see the application.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Development Commands
 
-## Deploy on Vercel
+### Core Commands
+- `npm run dev` - Start development server with Turbopack
+- `npm run build` - Build production application
+- `npm run start` - Start production server
+- `npm run lint` - Run ESLint
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+### Database Commands
+- `npm run db:push` - Push schema changes to database
+- `npm run db:generate` - Generate database migration files
+- `npm run db:migrate` - Run database migrations
+- `npm run db:studio` - Open Drizzle Studio for database management
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Contributing
+
+1. Fork the repository
+2. Create your feature branch (`git checkout -b feature/AmazingFeature`)
+3. Commit your changes (`git commit -m 'Add some AmazingFeature'`)
+4. Push to the branch (`git push origin feature/AmazingFeature`)
+5. Open a Pull Request

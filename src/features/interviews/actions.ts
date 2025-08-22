@@ -3,9 +3,7 @@
 import { getCurrentUser } from "@/services/clerk/lib/getCurrentUser"
 import { cacheTag } from "next/dist/server/use-cache/cache-tag"
 import { getJobInfoIdTag } from "../jobInfos/dbCache"
-import { db } from "@/drizzle/db"
-import { and, eq } from "drizzle-orm"
-import { InterviewTable, JobInfoTable } from "@/drizzle/schema"
+import { supabaseServer } from "@/services/supabase/server"
 import { insertInterview, updateInterview as updateInterviewDb } from "./db"
 import { getInterviewIdTag } from "./dbCache"
 import { canCreateInterview } from "./permissions"
@@ -67,7 +65,12 @@ export async function createInterview({
     }
   }
 
-  const interview = await insertInterview({ jobInfoId, duration: "00:00:00" })
+  const interview = await insertInterview({ 
+    jobInfoId, 
+    duration: "00:00:00",
+    humeChatId: null,
+    feedback: null
+  })
 
   return { error: false, id: interview.id }
 }
@@ -146,31 +149,42 @@ async function getJobInfo(id: string, userId: string) {
   "use cache"
   cacheTag(getJobInfoIdTag(id))
 
-  return db.query.JobInfoTable.findFirst({
-    where: and(eq(JobInfoTable.id, id), eq(JobInfoTable.userId, userId)),
-  })
+  if (!supabaseServer) throw new Error('Supabase not configured')
+
+  const { data, error } = await supabaseServer
+    .from('job_info')
+    .select('*')
+    .eq('id', id)
+    .eq('userId', userId)
+    .single()
+
+  if (error && error.code !== 'PGRST116') throw error
+  return data
 }
 
 async function getInterview(id: string, userId: string) {
   "use cache"
   cacheTag(getInterviewIdTag(id))
 
-  const interview = await db.query.InterviewTable.findFirst({
-    where: eq(InterviewTable.id, id),
-    with: {
-      jobInfo: {
-        columns: {
-          id: true,
-          userId: true,
-          description: true,
-          title: true,
-          experienceLevel: true,
-        },
-      },
-    },
-  })
+  if (!supabaseServer) throw new Error('Supabase not configured')
 
-  if (interview == null) return null
+  const { data: interview, error } = await supabaseServer
+    .from('interviews')
+    .select(`
+      *,
+      jobInfo:job_info!inner(
+        id,
+        userId,
+        description,
+        title,
+        experienceLevel
+      )
+    `)
+    .eq('id', id)
+    .single()
+
+  if (error && error.code !== 'PGRST116') throw error
+  if (!interview) return null
 
   cacheTag(getJobInfoIdTag(interview.jobInfo.id))
   if (interview.jobInfo.userId !== userId) return null

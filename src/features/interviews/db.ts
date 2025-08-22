@@ -1,32 +1,59 @@
-import { db } from "@/drizzle/db"
-import { InterviewTable } from "@/drizzle/schema"
+import { supabaseServer } from "@/services/supabase/server"
 import { revalidateInterviewCache } from "./dbCache"
-import { eq } from "drizzle-orm"
+
+export type Interview = {
+  id: string
+  jobInfoId: string
+  duration: string
+  humeChatId: string | null
+  feedback: string | null
+  createdAt: string
+  updatedAt: string
+}
 
 export async function insertInterview(
-  interview: typeof InterviewTable.$inferInsert
+  interview: Omit<Interview, 'id' | 'createdAt' | 'updatedAt'>
 ) {
-  const [newInterview] = await db
-    .insert(InterviewTable)
-    .values(interview)
-    .returning({ id: InterviewTable.id, jobInfoId: InterviewTable.jobInfoId })
+  if (!supabaseServer) throw new Error('Supabase not configured')
 
-  revalidateInterviewCache(newInterview)
+  const now = new Date().toISOString()
+  
+  const { data, error } = await supabaseServer
+    .from('interviews')
+    .insert({
+      ...interview,
+      createdAt: now,
+      updatedAt: now
+    })
+    .select('id, jobInfoId')
+    .single()
 
-  return newInterview
+  if (error) throw error
+
+  revalidateInterviewCache(data)
+
+  return data
 }
 
 export async function updateInterview(
   id: string,
-  interview: Partial<typeof InterviewTable.$inferInsert>
+  interview: Partial<Omit<Interview, 'id' | 'createdAt'>>
 ) {
-  const [newInterview] = await db
-    .update(InterviewTable)
-    .set(interview)
-    .where(eq(InterviewTable.id, id))
-    .returning({ id: InterviewTable.id, jobInfoId: InterviewTable.jobInfoId })
+  if (!supabaseServer) throw new Error('Supabase not configured')
 
-  revalidateInterviewCache(newInterview)
+  const { data, error } = await supabaseServer
+    .from('interviews')
+    .update({
+      ...interview,
+      updatedAt: new Date().toISOString()
+    })
+    .eq('id', id)
+    .select('id, jobInfoId')
+    .single()
 
-  return newInterview
+  if (error) throw error
+
+  revalidateInterviewCache(data)
+
+  return data
 }

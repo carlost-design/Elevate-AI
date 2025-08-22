@@ -2,13 +2,11 @@ import { BackLink } from "@/components/BackLink"
 import { Skeleton, SkeletonButton } from "@/components/Skeleton"
 import { SuspendedItem } from "@/components/SuspendedItem"
 import { Button } from "@/components/ui/button"
-import { db } from "@/drizzle/db"
-import { InterviewTable } from "@/drizzle/schema"
+import { supabaseServer } from "@/services/supabase/server"
 import { getInterviewIdTag } from "@/features/interviews/dbCache"
 import { getJobInfoIdTag } from "@/features/jobInfos/dbCache"
 import { formatDateTime } from "@/lib/formatters"
 import { getCurrentUser } from "@/services/clerk/lib/getCurrentUser"
-import { eq } from "drizzle-orm"
 import { cacheTag } from "next/dist/server/use-cache/cache-tag"
 import { notFound } from "next/navigation"
 import {
@@ -128,19 +126,23 @@ async function getInterview(id: string, userId: string) {
   "use cache"
   cacheTag(getInterviewIdTag(id))
 
-  const interview = await db.query.InterviewTable.findFirst({
-    where: eq(InterviewTable.id, id),
-    with: {
-      jobInfo: {
-        columns: {
-          id: true,
-          userId: true,
-        },
-      },
-    },
-  })
+  if (!supabaseServer) throw new Error('Supabase not configured')
+  
+  // Get interview with job info details
+  const { data: interview, error } = await supabaseServer
+    .from('interviews')
+    .select(`
+      *,
+      jobInfo:job_info!inner(
+        id,
+        userId
+      )
+    `)
+    .eq('id', id)
+    .single()
 
-  if (interview == null) return null
+  if (error && error.code !== 'PGRST116') throw error
+  if (!interview) return null
 
   cacheTag(getJobInfoIdTag(interview.jobInfo.id))
   if (interview.jobInfo.userId !== userId) return null

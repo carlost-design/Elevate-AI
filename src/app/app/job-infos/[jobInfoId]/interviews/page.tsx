@@ -6,14 +6,12 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
-import { db } from "@/drizzle/db"
-import { InterviewTable } from "@/drizzle/schema"
+import { supabaseServer } from "@/services/supabase/server"
 import { getInterviewJobInfoTag } from "@/features/interviews/dbCache"
 import { JobInfoBackLink } from "@/features/jobInfos/components/JobInfoBackLink"
 import { getJobInfoIdTag } from "@/features/jobInfos/dbCache"
 import { formatDateTime } from "@/lib/formatters"
 import { getCurrentUser } from "@/services/clerk/lib/getCurrentUser"
-import { and, desc, eq, isNotNull } from "drizzle-orm"
 import { ArrowRightIcon, Loader2Icon, PlusIcon } from "lucide-react"
 import { cacheTag } from "next/dist/server/use-cache/cache-tag"
 import Link from "next/link"
@@ -103,14 +101,27 @@ async function getInterviews(jobInfoId: string, userId: string) {
   cacheTag(getInterviewJobInfoTag(jobInfoId))
   cacheTag(getJobInfoIdTag(jobInfoId))
 
-  const data = await db.query.InterviewTable.findMany({
-    where: and(
-      eq(InterviewTable.jobInfoId, jobInfoId),
-      isNotNull(InterviewTable.humeChatId)
-    ),
-    with: { jobInfo: { columns: { userId: true } } },
-    orderBy: desc(InterviewTable.updatedAt),
-  })
-
-  return data.filter(interview => interview.jobInfo.userId === userId)
+  if (!supabaseServer) throw new Error('Supabase not configured')
+  
+  // First verify the jobInfo belongs to the user
+  const { data: jobInfo, error: jobInfoError } = await supabaseServer
+    .from('job_info')
+    .select('userId')
+    .eq('id', jobInfoId)
+    .eq('userId', userId)
+    .single()
+  
+  if (jobInfoError && jobInfoError.code !== 'PGRST116') throw jobInfoError
+  if (!jobInfo) return []
+  
+  // Get interviews for this job info
+  const { data, error } = await supabaseServer
+    .from('interviews')
+    .select('*')
+    .eq('jobInfoId', jobInfoId)
+    .not('humeChatId', 'is', null)
+    .order('updatedAt', { ascending: false })
+  
+  if (error) throw error
+  return data || []
 }

@@ -1,8 +1,5 @@
-import {
-  JobInfoTable,
-  QuestionDifficulty,
-  QuestionTable,
-} from "@/drizzle/schema"
+import type { JobInfo } from "@/services/supabase/lib/jobInfos"
+import type { Question, QuestionDifficulty } from "@/services/supabase/lib/questions"
 import { CoreMessage, streamText } from "ai"
 import { google } from "./models/google"
 
@@ -12,14 +9,8 @@ export function generateAiQuestion({
   difficulty,
   onFinish,
 }: {
-  jobInfo: Pick<
-    typeof JobInfoTable.$inferSelect,
-    "title" | "description" | "experienceLevel"
-  >
-  previousQuestions: Pick<
-    typeof QuestionTable.$inferSelect,
-    "text" | "difficulty"
-  >[]
+  jobInfo: Pick<JobInfo, "title" | "description" | "experienceLevel">
+  previousQuestions: Pick<Question, "text" | "difficulty">[]
   difficulty: QuestionDifficulty
   onFinish: (question: string) => void
 }) {

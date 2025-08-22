@@ -3,7 +3,9 @@
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useForm } from "react-hook-form"
 import { z } from "zod"
-import { experienceLevels, JobInfoTable } from "@/drizzle/schema/jobInfo"
+import type { JobInfo, ExperienceLevel } from "@/services/supabase/lib/jobInfos"
+
+const experienceLevels: ExperienceLevel[] = ['junior', 'mid-level', 'senior'] as const
 import { Button } from "@/components/ui/button"
 import {
   Form,
@@ -35,7 +37,7 @@ export function JobInfoForm({
   jobInfo,
 }: {
   jobInfo?: Pick<
-    typeof JobInfoTable.$inferSelect,
+    JobInfo,
     "id" | "name" | "title" | "description" | "experienceLevel"
   >
 }) {

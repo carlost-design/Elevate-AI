@@ -2,7 +2,7 @@
 
 import { Button } from "@/components/ui/button"
 import { env } from "@/data/env/client"
-import { JobInfoTable } from "@/drizzle/schema"
+import type { JobInfo } from "@/services/supabase/lib/jobInfos"
 import { createInterview, updateInterview } from "@/features/interviews/actions"
 import { errorToast } from "@/lib/errorToast"
 import { CondensedMessages } from "@/services/hume/components/CondensedMessages"
@@ -19,7 +19,7 @@ export function StartCall({
 }: {
   accessToken: string
   jobInfo: Pick<
-    typeof JobInfoTable.$inferSelect,
+    JobInfo,
     "id" | "title" | "description" | "experienceLevel"
   >
   user: {
@@ -79,6 +79,15 @@ export function StartCall({
             }
             setInterviewId(res.id)
 
+            console.log("🎤 Starting Hume connection with:")
+            console.log("📋 Config ID:", env.NEXT_PUBLIC_HUME_CONFIG_ID)
+            console.log("👤 Session variables:", {
+              userName: user.name,
+              title: jobInfo.title || "Not Specified",
+              description: jobInfo.description,
+              experienceLevel: jobInfo.experienceLevel,
+            })
+            
             connect({
               auth: { type: "accessToken", value: accessToken },
               configId: env.NEXT_PUBLIC_HUME_CONFIG_ID,

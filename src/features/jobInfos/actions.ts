@@ -5,9 +5,7 @@ import { jobInfoSchema } from "./schemas"
 import { getCurrentUser } from "@/services/clerk/lib/getCurrentUser"
 import { insertJobInfo, updateJobInfo as updateJobInfoDb } from "./db"
 import { redirect } from "next/navigation"
-import { db } from "@/drizzle/db"
-import { and, eq } from "drizzle-orm"
-import { JobInfoTable } from "@/drizzle/schema"
+import { supabaseServer } from "@/services/supabase/server"
 import { cacheTag } from "next/dist/server/use-cache/cache-tag"
 import { getJobInfoIdTag } from "./dbCache"
 
@@ -28,7 +26,11 @@ export async function createJobInfo(unsafeData: z.infer<typeof jobInfoSchema>) {
     }
   }
 
-  const jobInfo = await insertJobInfo({ ...data, userId })
+  const jobInfo = await insertJobInfo({ 
+    ...data, 
+    userId,
+    experienceLevel: data.experienceLevel as 'junior' | 'mid-level' | 'senior'
+  })
 
   redirect(`/app/job-infos/${jobInfo.id}`)
 }
@@ -61,7 +63,10 @@ export async function updateJobInfo(
     }
   }
 
-  const jobInfo = await updateJobInfoDb(id, data)
+  const jobInfo = await updateJobInfoDb(id, {
+    ...data,
+    experienceLevel: data.experienceLevel as 'junior' | 'mid-level' | 'senior'
+  })
 
   redirect(`/app/job-infos/${jobInfo.id}`)
 }
@@ -70,7 +75,15 @@ async function getJobInfo(id: string, userId: string) {
   "use cache"
   cacheTag(getJobInfoIdTag(id))
 
-  return db.query.JobInfoTable.findFirst({
-    where: and(eq(JobInfoTable.id, id), eq(JobInfoTable.userId, userId)),
-  })
+  if (!supabaseServer) throw new Error('Supabase not configured')
+
+  const { data, error } = await supabaseServer
+    .from('job_info')
+    .select('*')
+    .eq('id', id)
+    .eq('userId', userId)
+    .single()
+
+  if (error && error.code !== 'PGRST116') throw error
+  return data
 }

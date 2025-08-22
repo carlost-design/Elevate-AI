@@ -9,5 +9,7 @@ type Permission =
 
 export async function hasPermission(permission: Permission) {
   const { has } = await auth()
-  return has({ feature: permission })
+  const result = has({ feature: permission })
+  console.log(`🔑 Permission check: ${permission} = ${result}`)
+  return result
 }

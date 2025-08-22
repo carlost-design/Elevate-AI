@@ -1,9 +1,4 @@
-import { db } from "@/drizzle/db"
-import {
-  JobInfoTable,
-  questionDifficulties,
-  QuestionTable,
-} from "@/drizzle/schema"
+import { supabaseServer } from "@/services/supabase/server"
 import { getJobInfoIdTag } from "@/features/jobInfos/dbCache"
 import { insertQuestion } from "@/features/questions/db"
 import { getQuestionJobInfoTag } from "@/features/questions/dbCache"
@@ -12,9 +7,12 @@ import { PLAN_LIMIT_MESSAGE } from "@/lib/errorToast"
 import { generateAiQuestion } from "@/services/ai/questions"
 import { getCurrentUser } from "@/services/clerk/lib/getCurrentUser"
 import { createDataStreamResponse } from "ai"
-import { and, asc, eq } from "drizzle-orm"
 import { cacheTag } from "next/dist/server/use-cache/cache-tag"
 import z from "zod"
+import type { JobInfo } from "@/services/supabase/lib/jobInfos"
+import type { Question, QuestionDifficulty } from "@/services/supabase/lib/questions"
+
+const questionDifficulties = ["easy", "medium", "hard"] as const
 
 const schema = z.object({
   prompt: z.enum(questionDifficulties),
@@ -70,21 +68,33 @@ export async function POST(req: Request) {
   })
 }
 
-async function getQuestions(jobInfoId: string) {
+async function getQuestions(jobInfoId: string): Promise<Question[]> {
   "use cache"
   cacheTag(getQuestionJobInfoTag(jobInfoId))
 
-  return db.query.QuestionTable.findMany({
-    where: eq(QuestionTable.jobInfoId, jobInfoId),
-    orderBy: asc(QuestionTable.createdAt),
-  })
+  if (!supabaseServer) throw new Error('Supabase not configured')
+  const { data, error } = await supabaseServer
+    .from('questions')
+    .select('*')
+    .eq('jobInfoId', jobInfoId)
+    .order('createdAt', { ascending: true })
+  
+  if (error) throw error
+  return data || []
 }
 
-async function getJobInfo(id: string, userId: string) {
+async function getJobInfo(id: string, userId: string): Promise<JobInfo | null> {
   "use cache"
   cacheTag(getJobInfoIdTag(id))
 
-  return db.query.JobInfoTable.findFirst({
-    where: and(eq(JobInfoTable.id, id), eq(JobInfoTable.userId, userId)),
-  })
+  if (!supabaseServer) throw new Error('Supabase not configured')
+  const { data, error } = await supabaseServer
+    .from('job_info')
+    .select('*')
+    .eq('id', id)
+    .eq('userId', userId)
+    .single()
+  
+  if (error && error.code !== 'PGRST116') throw error
+  return data
 }
